@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "先锋文汇文章助手",
+  "version": "1.1.0",
+  "description": "扫描、筛选并批量下载先锋文汇文章为 TXT，支持当前文章、并发任务、历史记录和 CSV 导出。",
+  "minimum_chrome_version": "114",
+  "permissions": [
+    "activeTab",
+    "downloads",
+    "sidePanel",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://tougao.12371.cn/*"
+  ],
+  "background": {
+    "service_worker": "service-worker.js"
+  },
+  "action": {
+    "default_title": "打开先锋文汇文章助手"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  }
+}

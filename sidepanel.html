@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>先锋文汇文章助手</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="app-header">
+      <div>
+        <p class="eyebrow">CHROME EXTENSION</p>
+        <h1>先锋文汇文章助手</h1>
+        <p class="subtitle">筛选、整理与批量保存文章</p>
+      </div>
+      <span class="version-badge">v1.1</span>
+    </header>
+
+    <nav class="tabs" aria-label="功能导航">
+      <button class="tab is-active" type="button" data-tab="bulk">批量下载</button>
+      <button class="tab" type="button" data-tab="current">当前文章</button>
+      <button class="tab" type="button" data-tab="history">下载历史</button>
+      <button class="tab" type="button" data-tab="settings">设置</button>
+    </nav>
+
+    <main>
+      <section id="tab-bulk" class="tab-panel is-active">
+        <div class="card">
+          <div class="section-heading">
+            <div>
+              <h2>扫描文章列表</h2>
+              <p>数据来源：先锋文汇“查看更多”列表</p>
+            </div>
+          </div>
+          <div class="grid three-cols">
+            <label>
+              <span>起始页</span>
+              <input id="start-page" type="number" min="1" value="1" />
+            </label>
+            <label>
+              <span>扫描页数</span>
+              <input id="page-count" type="number" min="1" max="500" value="1" />
+            </label>
+            <label>
+              <span>并发数</span>
+              <select id="concurrency">
+                <option value="3">3（稳妥）</option>
+                <option value="6" selected>6（推荐）</option>
+                <option value="8">8</option>
+                <option value="10">10（快速）</option>
+                <option value="12">12</option>
+                <option value="16">16（最高）</option>
+              </select>
+            </label>
+          </div>
+          <div class="button-row">
+            <button id="scan-button" class="button primary" type="button">扫描文章</button>
+            <button id="cancel-scan-button" class="button ghost" type="button" disabled>停止扫描</button>
+          </div>
+        </div>
+
+        <div id="filter-card" class="card" hidden>
+          <div class="section-heading compact">
+            <div>
+              <h2>筛选与选择</h2>
+              <p id="scan-summary">尚未扫描</p>
+            </div>
+            <button id="export-csv-button" class="button small ghost" type="button">导出 CSV</button>
+          </div>
+          <label class="search-field">
+            <span class="sr-only">关键词</span>
+            <input id="keyword-filter" type="search" placeholder="搜索标题、作者或所属板块…" />
+          </label>
+          <div class="grid three-cols filter-grid">
+            <label>
+              <span>开始日期</span>
+              <input id="date-from" type="date" />
+            </label>
+            <label>
+              <span>结束日期</span>
+              <input id="date-to" type="date" />
+            </label>
+            <label>
+              <span>下载状态</span>
+              <select id="history-filter">
+                <option value="all">全部</option>
+                <option value="new">未下载</option>
+                <option value="downloaded">已下载</option>
+              </select>
+            </label>
+          </div>
+          <div class="selection-row">
+            <button id="select-all-button" class="text-button" type="button">全选当前结果</button>
+            <button id="invert-button" class="text-button" type="button">反选当前结果</button>
+            <button id="clear-selection-button" class="text-button" type="button">取消选择</button>
+            <span id="selection-count">已选 0 篇</span>
+          </div>
+        </div>
+
+        <div id="task-card" class="card progress-card" hidden>
+          <div class="progress-header">
+            <strong id="task-title">准备下载</strong>
+            <span id="task-counter">0 / 0</span>
+          </div>
+          <progress id="task-progress" max="1" value="0"></progress>
+          <p id="task-status" class="muted">等待任务开始</p>
+          <div class="button-row compact-row">
+            <button id="pause-button" class="button small ghost" type="button" disabled>暂停</button>
+            <button id="cancel-download-button" class="button small danger" type="button" disabled>取消</button>
+            <button id="retry-button" class="button small ghost" type="button" disabled>重试失败项</button>
+          </div>
+        </div>
+
+        <div id="results-toolbar" class="results-toolbar" hidden>
+          <div>
+            <strong id="visible-count">0 篇结果</strong>
+            <span id="downloaded-hint"></span>
+          </div>
+          <button id="download-selected-button" class="button primary" type="button" disabled>
+            下载所选文章
+          </button>
+        </div>
+        <div id="article-list" class="article-list" aria-live="polite"></div>
+        <div id="empty-results" class="empty-state" hidden>
+          <span>⌕</span>
+          <strong>没有符合条件的文章</strong>
+          <p>请调整关键词、日期或下载状态。</p>
+        </div>
+      </section>
+
+      <section id="tab-current" class="tab-panel">
+        <div class="card current-card">
+          <div class="current-icon">文</div>
+          <h2>下载当前文章</h2>
+          <p>打开先锋文汇文章页面后，可自动识别当前网址并保存为 TXT。</p>
+          <label>
+            <span>文章网址</span>
+            <input id="current-url" type="url" placeholder="https://tougao.12371.cn/gaojian.php?tid=…" />
+          </label>
+          <div class="button-row centered">
+            <button id="detect-current-button" class="button ghost" type="button">识别当前页面</button>
+            <button id="download-current-button" class="button primary" type="button">下载这篇文章</button>
+          </div>
+          <p id="current-status" class="inline-status"></p>
+        </div>
+      </section>
+
+      <section id="tab-history" class="tab-panel">
+        <div class="card">
+          <div class="section-heading">
+            <div>
+              <h2>下载历史</h2>
+              <p id="history-summary">共 0 条记录</p>
+            </div>
+            <div class="heading-actions">
+              <button id="export-history-button" class="button small ghost" type="button">导出</button>
+              <button id="clear-history-button" class="button small danger" type="button">清空</button>
+            </div>
+          </div>
+          <label class="search-field">
+            <span class="sr-only">搜索历史</span>
+            <input id="history-search" type="search" placeholder="搜索历史记录…" />
+          </label>
+        </div>
+        <div id="history-list" class="history-list"></div>
+        <div id="empty-history" class="empty-state">
+          <span>◷</span>
+          <strong>还没有下载记录</strong>
+          <p>成功保存的文章会显示在这里。</p>
+        </div>
+      </section>
+
+      <section id="tab-settings" class="tab-panel">
+        <div class="card settings-card">
+          <h2>保存设置</h2>
+
+          <fieldset class="save-location-fieldset">
+            <legend>保存位置</legend>
+            <div class="save-mode-grid">
+              <label class="save-mode-option">
+                <input id="save-mode-downloads" type="radio" name="save-mode" value="downloads" checked />
+                <span>
+                  <strong>Chrome 下载目录</strong>
+                  <small>保存到浏览器默认下载目录及其子目录</small>
+                </span>
+              </label>
+              <label class="save-mode-option">
+                <input id="save-mode-custom" type="radio" name="save-mode" value="custom" />
+                <span>
+                  <strong>自定义本地文件夹</strong>
+                  <small>可选择桌面、D 盘或其他任意普通目录</small>
+                </span>
+              </label>
+            </div>
+          </fieldset>
+
+          <div id="custom-folder-panel" class="custom-folder-panel" hidden>
+            <div class="folder-status-row">
+              <div>
+                <strong id="custom-folder-name">尚未选择文件夹</strong>
+                <p id="custom-folder-permission">请选择一个允许插件写入的本地文件夹</p>
+              </div>
+              <span id="folder-permission-badge" class="permission-badge">未选择</span>
+            </div>
+            <div class="button-row compact-row">
+              <button id="choose-folder-button" class="button small primary" type="button">选择文件夹</button>
+              <button id="reauthorize-folder-button" class="button small ghost" type="button" disabled>重新授权</button>
+              <button id="forget-folder-button" class="button small ghost" type="button" disabled>取消关联</button>
+            </div>
+            <small>出于隐私保护，Chrome 只向插件提供文件夹名称，不提供完整绝对路径。</small>
+          </div>
+
+          <label>
+            <span>可选子目录</span>
+            <input id="download-folder" type="text" value="先锋文汇" maxlength="80" />
+            <small id="folder-help">相对于 Chrome 默认“下载”目录，例如：先锋文汇/2026；留空则直接保存。</small>
+          </label>
+          <label>
+            <span>遇到同名文件</span>
+            <select id="conflict-action">
+              <option value="uniquify">自动添加序号</option>
+              <option value="overwrite">直接覆盖</option>
+              <option value="prompt">每次询问</option>
+            </select>
+          </label>
+          <label>
+            <span>请求启动间隔（毫秒）</span>
+            <input id="request-delay" type="number" min="0" max="5000" step="50" value="100" />
+            <small>建议保留 100 毫秒，避免短时间请求过密。</small>
+          </label>
+          <div class="check-group">
+            <label class="check-row"><input id="skip-history" type="checkbox" checked /> 默认不勾选下载过的文章</label>
+            <label class="check-row"><input id="prefix-date" type="checkbox" /> 文件名前添加发布日期</label>
+            <label class="check-row"><input id="include-byline" type="checkbox" checked /> TXT 中包含作者/单位</label>
+            <label class="check-row"><input id="include-date" type="checkbox" checked /> TXT 中包含发布时间</label>
+            <label class="check-row"><input id="include-url" type="checkbox" checked /> TXT 中包含原文链接</label>
+          </div>
+          <button id="save-settings-button" class="button primary" type="button">保存设置</button>
+          <span id="settings-status" class="inline-status"></span>
+        </div>
+
+        <div class="card about-card">
+          <h2>关于与权限</h2>
+          <p>本扩展只请求访问 <code>tougao.12371.cn</code>、保存下载文件和存储本地设置所需的权限。</p>
+          <p>自定义文件夹只有在你通过系统目录选择器主动授权后才能写入；取消关联后不再保留目录句柄。</p>
+          <p>所有解析和整理均在本机完成，不向第三方服务器上传文章或历史记录。</p>
+        </div>
+      </section>
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="sidepanel.js"></script>
+  </body>
+</html>
